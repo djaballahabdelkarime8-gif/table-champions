@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Table Champions</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b3b1e;
+      color: #fff;
+      font-family: sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      background: #145a2d;
+      border: 4px solid #e6c675;
+      border-radius: 12px;
+      max-width: 96vw;
+      max-height: 82vh;
+      touch-action: none;
+    }
+    .hud {
+      margin-bottom: 8px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">Table Champions — <span id="score">0 : 0</span></div>
+  <canvas id="game" width="720" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    let p1 = 0, p2 = 0;
+    let rodY = canvas.height / 2;
+    const ball = { x: canvas.width / 2, y: canvas.height / 2, r: 10, vx: 4, vy: 2.5 };
+
+    function moveRod(clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const y = ((clientY - rect.top) / rect.height) * canvas.height;
+      rodY = Math.max(40, Math.min(canvas.height - 40, y));
+    }
+
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      moveRod(e.touches[0].clientY);
+    }, { passive: false });
+
+    canvas.addEventListener("mousemove", e => moveRod(e.clientY));
+
+    function resetBall(dir) {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      ball.vx = 4 * dir;
+      ball.vy = (Math.random() * 4 - 2);
+    }
+
+    function update() {
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) ball.vy *= -1;
+
+      const rodX = 90;
+      if (
+        ball.x - ball.r < rodX + 8 &&
+        ball.x + ball.r > rodX - 8 &&
+        Math.abs(ball.y - rodY) < 42 &&
+        ball.vx < 0
+      ) {
+        ball.vx *= -1.05;
+      }
+
+      const aiX = canvas.width - 90;
+      const aiY = ball.y;
+      if (
+        ball.x + ball.r > aiX - 8 &&
+        ball.x - ball.r < aiX + 8 &&
+        Math.abs(ball.y - aiY) < 42 &&
+        ball.vx > 0
+      ) {
+        ball.vx *= -1.05;
+      }
+
+      if (ball.x < 0) { p2++; scoreEl.textContent = `${p1} : ${p2}`; resetBall(1); }
+      if (ball.x > canvas.width) { p1++; scoreEl.textContent = `${p1} : ${p2}`; resetBall(-1); }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, 0);
+      ctx.lineTo(canvas.width / 2, canvas.height);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff4d4d";
+      ctx.fillRect(84, rodY - 36, 12, 72);
+
+      ctx.fillStyle = "#4da6ff";
+      ctx.fillRect(canvas.width - 96, ball.y - 36, 12, 72);
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
